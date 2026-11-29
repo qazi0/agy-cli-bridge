@@ -148,9 +148,21 @@ function renderInlineMarkdown(raw) {
   return text;
 }
 
+function maybeWrapRawJson(md) {
+  const trimmed = String(md || '').trim();
+  if (!trimmed || trimmed.includes('```')) return md;
+  if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      return '```json\n' + JSON.stringify(parsed, null, 2) + '\n```';
+    } catch {}
+  }
+  return md;
+}
+
 function renderMarkdown(md) {
   if (!md) return '';
-  const src = String(md).replace(/\r\n/g, '\n');
+  const src = maybeWrapRawJson(String(md).replace(/\r\n/g, '\n'));
 
   // Split by fenced code blocks
   const segments = src.split(/(```[^\n]*\n[\s\S]*?```)/g);
@@ -161,11 +173,15 @@ function renderMarkdown(md) {
     if (seg.startsWith('```') && seg.endsWith('```')) {
       const firstNl = seg.indexOf('\n');
       const lang = firstNl > 3 ? seg.slice(3, firstNl).trim() : '';
-      const body = firstNl > -1 ? seg.slice(firstNl + 1, -3) : seg.slice(3, -3);
+      let body = firstNl > -1 ? seg.slice(firstNl + 1, -3) : seg.slice(3, -3);
+      body = body.replace(/\n$/, '');
+      if (lang.toLowerCase() === 'json' || (!lang && (body.trim().startsWith('{') || body.trim().startsWith('[')))) {
+        try {
+          body = JSON.stringify(JSON.parse(body), null, 2);
+        } catch {}
+      }
       out.push(
-        `<div class="md-code-wrap">${
-          lang ? `<div class="md-code-lang">${esc(lang)}</div>` : ''
-        }<pre class="md-pre"><code>${esc(body.replace(/\n$/, ''))}</code></pre></div>`
+        `<div class="md-code-wrap"><div class="md-code-hdr"><span class="md-code-lang">${esc(lang || 'code')}</span><button type="button" class="md-code-copy">Copy</button></div><pre class="md-pre"><code>${esc(body)}</code></pre></div>`
       );
       continue;
     }
@@ -561,6 +577,29 @@ function mountShell() {
   });
 
   streamEl?.addEventListener('click', (e) => {
+    // Copy button on code/JSON blocks
+    const copyBtn = e.target.closest('.md-code-copy');
+    if (copyBtn) {
+      const pre = copyBtn.closest('.md-code-wrap')?.querySelector('pre code');
+      const txt = pre?.textContent || '';
+      if (txt) {
+        const markCopied = () => {
+          copyBtn.textContent = 'Copied';
+          copyBtn.classList.add('copied');
+          setTimeout(() => {
+            copyBtn.textContent = 'Copy';
+            copyBtn.classList.remove('copied');
+          }, 1500);
+        };
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(txt).then(markCopied).catch(() => fallbackCopy(txt, markCopied));
+        } else {
+          fallbackCopy(txt, markCopied);
+        }
+      }
+      return;
+    }
+
     // Smooth in-place toggle for tool accordion (preserves CSS height animation!)
     const toggle = e.target.closest('.tool-toggle');
     if (toggle) {

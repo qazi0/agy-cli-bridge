@@ -321,12 +321,28 @@ const html = `<!doctype html>
     border: 1px solid var(--color-border-secondary, rgba(128,128,128,0.2));
     background: var(--color-background-secondary, rgba(0,0,0,0.24));
   }
-  .md-code-lang {
-    font-size: 10.5px; padding: 4px 10px;
-    color: var(--color-text-tertiary, #88909c);
+  .md-code-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 5px 10px;
     border-bottom: 1px solid var(--color-border-secondary, rgba(128,128,128,0.14));
+  }
+  .md-code-lang {
+    font-size: 11px;
+    color: var(--color-text-tertiary, #88909c);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+  .md-code-copy {
+    border: none; background: transparent;
+    color: var(--color-text-secondary, #9aa0aa);
+    font-size: 11px; font-weight: 500;
+    padding: 2px 7px; border-radius: 5px; cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .md-code-copy:hover {
+    background: var(--color-background-tertiary, rgba(128,128,128,0.18));
+    color: var(--color-text-primary, inherit);
+  }
+  .md-code-copy.copied { color: var(--color-text-success, #22c55e); }
   .md-pre {
     margin: 0; padding: 10px 12px; overflow-x: auto;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
