@@ -6,7 +6,7 @@
   "description": "Manage local agy CLI sessions from Antigravity's sidebar without forking your terminal session.",
   "logo": "assets/logo.svg",
   "author": {
-    "name": "qazi0",
+    "name": "Siraj Qazi",
     "url": "https://github.com/qazi0"
   },
   "homepage": "https://github.com/qazi0/agy-cli-bridge/blob/main/docs/USAGE.md",
