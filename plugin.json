@@ -4,7 +4,7 @@
   "displayName": "CLI Bridge for Antigravity",
   "version": "1.0.0",
   "description": "Manage local agy CLI sessions from Antigravity's sidebar without forking your terminal session.",
-  "logo": "assets/logo.svg",
+  "logo": "assets/logo.png",
   "author": {
     "name": "Siraj Qazi",
     "url": "https://github.com/qazi0"
