@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "sessions": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/dist/server.mjs"
+      ]
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "cli-bridge-antigravity",
+  "displayName": "CLI Bridge for Antigravity",
+  "version": "1.0.0",
+  "description": "Manage local agy CLI sessions from Antigravity's sidebar without forking your terminal session.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "qazi0",
+    "url": "https://github.com/qazi0"
+  },
+  "homepage": "https://github.com/qazi0/agy-cli-bridge/blob/main/docs/USAGE.md",
+  "repository": "https://github.com/qazi0/agy-cli-bridge",
+  "license": "MIT",
+  "keywords": [
+    "cli",
+    "sessions",
+    "bridge",
+    "terminal",
+    "worktrees",
+    "mcp-app"
+  ],
+  "suggestedPrompts": [
+    "Open CLI Bridge",
+    "Show my active local agy CLI sessions",
+    "Check recent activity in my CLI worktrees"
+  ]
+}
