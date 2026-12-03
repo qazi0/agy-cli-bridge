@@ -747,6 +747,9 @@ const html = `<!doctype html>
   .ctx-row-name { color: var(--color-text-secondary, #b4bcc8); white-space: nowrap; }
   .ctx-row-val { color: var(--color-text-secondary, #9aa0aa); text-align: right; white-space: nowrap; }
   .ctx-row-pct { color: var(--color-text-primary, inherit); font-weight: 600; text-align: right; white-space: nowrap; }
+  .ctx-row-meta { color: var(--color-text-tertiary, #7f8794); font-size: 11px; text-align: right; white-space: nowrap; }
+  .ctx-sub-label { font-size: 11px; color: var(--color-text-tertiary, #88909c); font-weight: 500; margin-top: 2px; margin-bottom: -4px; }
+  .ctx-footer { border-top: 1px solid var(--color-border-primary, rgba(128,128,128,0.22)); padding-top: 8px; margin-top: 2px; }
 
   .native-popover {
     position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 60;

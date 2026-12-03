@@ -707,6 +707,9 @@
   .ctx-row-name { color: var(--color-text-secondary, #b4bcc8); white-space: nowrap; }
   .ctx-row-val { color: var(--color-text-secondary, #9aa0aa); text-align: right; white-space: nowrap; }
   .ctx-row-pct { color: var(--color-text-primary, inherit); font-weight: 600; text-align: right; white-space: nowrap; }
+  .ctx-row-meta { color: var(--color-text-tertiary, #7f8794); font-size: 11px; text-align: right; white-space: nowrap; }
+  .ctx-sub-label { font-size: 11px; color: var(--color-text-tertiary, #88909c); font-weight: 500; margin-top: 2px; margin-bottom: -4px; }
+  .ctx-footer { border-top: 1px solid var(--color-border-primary, rgba(128,128,128,0.22)); padding-top: 8px; margin-top: 2px; }
 
   .native-popover {
     position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 60;
@@ -1174,7 +1177,7 @@ container holding the app. Specify either width or maxWidth, and either height o
               </button>`}).join("")}
         </div>
         <div class="pop-submenu hidden" id="model-submenu"></div>
-      `,cb()}if(r)if(h.openMenu!=="ctx")r.classList.add("hidden");else{let n=h.detail?.session||{},i=h.selectedModel||n.model||"",a=Number(n.contextTokens||0),s=qw(i,a),c=s>0?Math.min(100,a/s*100):0,l=Math.max(0,s-a),u=Math.max(0,100-c),m=Number(n.cacheHitRate||0),p=Math.round(a*m/100),g=Math.max(0,a-p),v=a>0?Math.max(0,100-m):0,S=Number(n.totalOutputTokens||0),z=s>0?Math.min(100,p/s*100):0,R=s>0?Math.min(100-z,g/s*100):0;r.classList.remove("hidden"),r.innerHTML=`
+      `,cb()}if(r)if(h.openMenu!=="ctx")r.classList.add("hidden");else{let n=h.detail?.session||{},i=h.selectedModel||n.model||"",a=Number(n.contextTokens||0),s=qw(i,a),c=s>0?Math.min(100,a/s*100):0,l=Math.max(0,s-a),u=Math.max(0,100-c),m=typeof n.lastCacheReadTokens=="number"||typeof n.lastInputTokens=="number",p=m?Number(n.lastCacheReadTokens||0):Math.round(a*Number(n.cacheHitRate||0)/100),g=m?Number(n.lastInputTokens||0):Math.max(0,a-p),v=a>0?Math.min(100,p/a*100):0,S=a>0?Math.max(0,100-v):0,z=Number(n.totalOutputTokens||0),R=s>0?Math.min(100,p/s*100):0,T=s>0?Math.min(100-R,g/s*100):0;r.classList.remove("hidden"),r.innerHTML=`
         <div class="ctx-card">
           <div class="ctx-title">Context</div>
           <div class="ctx-head-row">
@@ -1182,8 +1185,8 @@ container holding the app. Specify either width or maxWidth, and either height o
             <span class="ctx-used-nums">${L($t(a))} / ${L($t(s))}</span>
           </div>
           <div class="ctx-seg-bar">
-            <div class="ctx-seg seg-cached" style="width:${z.toFixed(2)}%"></div>
-            <div class="ctx-seg seg-input" style="width:${R.toFixed(2)}%"></div>
+            <div class="ctx-seg seg-cached" style="width:${R.toFixed(2)}%"></div>
+            <div class="ctx-seg seg-input" style="width:${T.toFixed(2)}%"></div>
           </div>
           <div class="ctx-rows">
             <div class="ctx-row">
@@ -1199,34 +1202,37 @@ container holding the app. Specify either width or maxWidth, and either height o
               <span class="ctx-row-pct">${(s?g/s*100:0).toFixed(1)}%</span>
             </div>
             <div class="ctx-row">
-              <span class="ctx-dot dot-green"></span>
-              <span class="ctx-row-name">Total output</span>
-              <span class="ctx-row-val">${L($t(S))}</span>
-              <span class="ctx-row-pct">${(s?S/s*100:0).toFixed(1)}%</span>
-            </div>
-            <div class="ctx-row">
               <span class="ctx-dot dot-free"></span>
               <span class="ctx-row-name">Free space</span>
               <span class="ctx-row-val">${L($t(l))}</span>
               <span class="ctx-row-pct">${u.toFixed(1)}%</span>
             </div>
           </div>
+          <div class="ctx-sub-label">Prompt cache split</div>
           <div class="ctx-split-bar">
-            <div class="ctx-seg seg-cached" style="width:${m.toFixed(1)}%"></div>
-            <div class="ctx-seg seg-amber" style="width:${v.toFixed(1)}%"></div>
+            <div class="ctx-seg seg-cached" style="width:${v.toFixed(1)}%"></div>
+            <div class="ctx-seg seg-amber" style="width:${S.toFixed(1)}%"></div>
           </div>
           <div class="ctx-rows compact">
             <div class="ctx-row">
               <span class="ctx-dot round dot-blue"></span>
               <span class="ctx-row-name">Cached context</span>
               <span class="ctx-row-val">${L($t(p))}</span>
-              <span class="ctx-row-pct">${m.toFixed(1)}%</span>
+              <span class="ctx-row-pct">${v.toFixed(1)}%</span>
             </div>
             <div class="ctx-row">
               <span class="ctx-dot round dot-amber"></span>
               <span class="ctx-row-name">New input</span>
               <span class="ctx-row-val">${L($t(g))}</span>
-              <span class="ctx-row-pct">${v.toFixed(1)}%</span>
+              <span class="ctx-row-pct">${S.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="ctx-footer">
+            <div class="ctx-row">
+              <span class="ctx-dot round dot-green"></span>
+              <span class="ctx-row-name">Session output</span>
+              <span class="ctx-row-val">${L($t(z))}</span>
+              <span class="ctx-row-meta">total</span>
             </div>
           </div>
         </div>

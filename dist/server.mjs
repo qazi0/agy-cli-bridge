@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { createRequire as __agyCreateRequire } from "node:module"; const require = __agyCreateRequire(import.meta.url);
+import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -7253,7 +7253,6 @@ var require_dist = __commonJS({
 });
 
 // server/index.mjs
-import { DatabaseSync } from "node:sqlite";
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
@@ -36661,6 +36660,12 @@ var StdioServerTransport = class {
 };
 
 // server/index.mjs
+var DatabaseSync = null;
+try {
+  ({ DatabaseSync } = await import("node:sqlite"));
+} catch {
+  DatabaseSync = null;
+}
 var __dirname = dirname(fileURLToPath(import.meta.url));
 var PLUGIN_ROOT = dirname(__dirname);
 var APP_URI = "ui://cli-bridge/app.html";
@@ -36902,7 +36907,7 @@ function parseTranscript(conversationId) {
     turns = turns.slice(-24);
   }
   const contextTokens = lastInputTokens + lastCacheReadTokens;
-  const cacheHitRate = contextTokens > 0 ? Math.round(lastCacheReadTokens / contextTokens * 100) : 0;
+  const cacheHitRate = contextTokens > 0 ? Number((lastCacheReadTokens / contextTokens * 100).toFixed(1)) : 0;
   const parsed = {
     mtimeMs: st.mtimeMs,
     lineCount: lines.length,
@@ -36956,42 +36961,59 @@ function readSummaries(limit = 50) {
   if (!existsSync(SUMMARIES_DB_PATH)) {
     return [];
   }
-  let db;
-  try {
-    db = new DatabaseSync(SUMMARIES_DB_PATH, { readOnly: true });
-    const stmt = db.prepare(`
-      SELECT
-        conversation_id,
-        title,
-        preview,
-        step_count,
-        last_modified_time,
-        workspace_uris,
-        status,
-        source,
-        project_id,
-        agent_name,
-        parent_conversation_id,
-        nesting_depth,
-        not_fully_idle,
-        killed,
-        last_user_input_time,
-        app_data_dir
-      FROM conversation_summaries
-      WHERE app_data_dir = 'antigravity-cli'
-      ORDER BY last_modified_time DESC
-      LIMIT ?
-    `);
-    const rows = stmt.all(limit);
-    return rows;
-  } catch (err) {
-    return [{ _error: String(err?.message || err) }];
-  } finally {
+  const safeLimit = Math.max(1, Math.min(200, Math.trunc(Number(limit) || 50)));
+  const sql = `
+    SELECT
+      conversation_id,
+      title,
+      preview,
+      step_count,
+      last_modified_time,
+      workspace_uris,
+      status,
+      source,
+      project_id,
+      agent_name,
+      parent_conversation_id,
+      nesting_depth,
+      not_fully_idle,
+      killed,
+      last_user_input_time,
+      app_data_dir
+    FROM conversation_summaries
+    WHERE app_data_dir = 'antigravity-cli'
+    ORDER BY last_modified_time DESC
+    LIMIT ${safeLimit}
+  `;
+  if (DatabaseSync) {
+    let db;
     try {
-      db?.close();
+      db = new DatabaseSync(SUMMARIES_DB_PATH, { readOnly: true });
+      return db.prepare(sql).all();
+    } catch {
+    } finally {
+      try {
+        db?.close();
+      } catch {
+      }
+    }
+  }
+  const sqliteBins = process.platform === "win32" ? ["sqlite3.exe", "sqlite3"] : ["/usr/bin/sqlite3", "/opt/homebrew/bin/sqlite3", "/usr/local/bin/sqlite3", "sqlite3"];
+  for (const bin of sqliteBins) {
+    if (bin.includes("/") && !existsSync(bin)) continue;
+    try {
+      const out = execFileSync(bin, ["-readonly", "-json", SUMMARIES_DB_PATH, sql], {
+        encoding: "utf8",
+        timeout: 4e3,
+        maxBuffer: 4 * 1024 * 1024
+      }).trim();
+      if (!out) return [];
+      const rows = JSON.parse(out);
+      return Array.isArray(rows) ? rows : [];
     } catch {
     }
   }
+  return [];
 }
 function listCliSessions({ limit = 40, includeSubagents = true } = {}) {
   const rows = readSummaries(limit);
@@ -37035,6 +37057,8 @@ function listCliSessions({ limit = 40, includeSubagents = true } = {}) {
       checklistDone: completedSteps,
       checklistTotal: totalChecklistSteps,
       contextTokens: transcript?.contextTokens || 0,
+      lastInputTokens: transcript?.lastInputTokens || 0,
+      lastCacheReadTokens: transcript?.lastCacheReadTokens || 0,
       cacheHitRate: transcript?.cacheHitRate || 0,
       totalOutputTokens: transcript?.totalOutputTokens || 0,
       lastAssistantSnippet: (transcript?.lastAssistantMessage || "").slice(0, 200),
@@ -37069,6 +37093,8 @@ function listCliSessions({ limit = 40, includeSubagents = true } = {}) {
           checklistDone: transcript.steps.filter((s) => s.status === "done").length,
           checklistTotal: transcript.steps.length,
           contextTokens: transcript.contextTokens,
+          lastInputTokens: transcript.lastInputTokens,
+          lastCacheReadTokens: transcript.lastCacheReadTokens,
           cacheHitRate: transcript.cacheHitRate,
           totalOutputTokens: transcript.totalOutputTokens,
           lastAssistantSnippet: transcript.lastAssistantMessage.slice(0, 200),

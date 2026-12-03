@@ -1008,9 +1008,14 @@ function renderPopovers() {
       const usedPct = limit > 0 ? Math.min(100, (ctxTokens / limit) * 100) : 0;
       const freeTokens = Math.max(0, limit - ctxTokens);
       const freePct = Math.max(0, 100 - usedPct);
-      const cachePct = Number(s.cacheHitRate || 0);
-      const cachedTokens = Math.round((ctxTokens * cachePct) / 100);
-      const newInputTokens = Math.max(0, ctxTokens - cachedTokens);
+      const hasExactSplit = typeof s.lastCacheReadTokens === 'number' || typeof s.lastInputTokens === 'number';
+      const cachedTokens = hasExactSplit
+        ? Number(s.lastCacheReadTokens || 0)
+        : Math.round((ctxTokens * Number(s.cacheHitRate || 0)) / 100);
+      const newInputTokens = hasExactSplit
+        ? Number(s.lastInputTokens || 0)
+        : Math.max(0, ctxTokens - cachedTokens);
+      const cachePct = ctxTokens > 0 ? Math.min(100, (cachedTokens / ctxTokens) * 100) : 0;
       const newInputPct = ctxTokens > 0 ? Math.max(0, 100 - cachePct) : 0;
       const outTokens = Number(s.totalOutputTokens || 0);
 
@@ -1043,18 +1048,13 @@ function renderPopovers() {
               <span class="ctx-row-pct">${(limit ? (newInputTokens / limit) * 100 : 0).toFixed(1)}%</span>
             </div>
             <div class="ctx-row">
-              <span class="ctx-dot dot-green"></span>
-              <span class="ctx-row-name">Total output</span>
-              <span class="ctx-row-val">${esc(fmtTokens(outTokens))}</span>
-              <span class="ctx-row-pct">${(limit ? (outTokens / limit) * 100 : 0).toFixed(1)}%</span>
-            </div>
-            <div class="ctx-row">
               <span class="ctx-dot dot-free"></span>
               <span class="ctx-row-name">Free space</span>
               <span class="ctx-row-val">${esc(fmtTokens(freeTokens))}</span>
               <span class="ctx-row-pct">${freePct.toFixed(1)}%</span>
             </div>
           </div>
+          <div class="ctx-sub-label">Prompt cache split</div>
           <div class="ctx-split-bar">
             <div class="ctx-seg seg-cached" style="width:${cachePct.toFixed(1)}%"></div>
             <div class="ctx-seg seg-amber" style="width:${newInputPct.toFixed(1)}%"></div>
@@ -1071,6 +1071,14 @@ function renderPopovers() {
               <span class="ctx-row-name">New input</span>
               <span class="ctx-row-val">${esc(fmtTokens(newInputTokens))}</span>
               <span class="ctx-row-pct">${newInputPct.toFixed(1)}%</span>
+            </div>
+          </div>
+          <div class="ctx-footer">
+            <div class="ctx-row">
+              <span class="ctx-dot round dot-green"></span>
+              <span class="ctx-row-name">Session output</span>
+              <span class="ctx-row-val">${esc(fmtTokens(outTokens))}</span>
+              <span class="ctx-row-meta">total</span>
             </div>
           </div>
         </div>
