@@ -472,17 +472,26 @@ function listCliSessions({ limit = 40, includeSubagents = true } = {}) {
     });
   }
 
-  // Check if any brain/<uuid> exists that wasn't in summaries DB yet
-  if (existsSync(BRAIN_DIR)) {
+  // Fallback: only scan brain/<uuid> if summaries DB didn't already fill the requested limit
+  if (sessions.length < limit && existsSync(BRAIN_DIR)) {
     try {
+      const candidates = [];
       for (const entry of readdirSync(BRAIN_DIR, { withFileTypes: true })) {
         if (!entry.isDirectory() || seen.has(entry.name)) continue;
-        const transcript = parseTranscript(entry.name);
+        try {
+          const st = statSync(join(BRAIN_DIR, entry.name));
+          candidates.push({ name: entry.name, mtimeMs: st.mtimeMs });
+        } catch {}
+      }
+      candidates.sort((a, b) => b.mtimeMs - a.mtimeMs);
+      const needed = Math.max(0, limit - sessions.length);
+      for (const c of candidates.slice(0, needed)) {
+        const transcript = parseTranscript(c.name);
         if (!transcript) continue;
         const state = Date.now() - transcript.mtimeMs < 12_000 ? 'running' : 'idle';
         sessions.push({
-          id: entry.name,
-          title: (transcript.firstPrompt || entry.name.slice(0, 8)).slice(0, 140),
+          id: c.name,
+          title: (transcript.firstPrompt || c.name.slice(0, 8)).slice(0, 140),
           preview: (transcript.firstPrompt || '').slice(0, 220),
           state,
           rawStatus: '',
@@ -506,19 +515,22 @@ function listCliSessions({ limit = 40, includeSubagents = true } = {}) {
           totalOutputTokens: transcript.totalOutputTokens,
           lastAssistantSnippet: transcript.lastAssistantMessage.slice(0, 200),
           hasTranscript: true,
-          resumeCommand: `agy --resume ${entry.name}`,
+          resumeCommand: `agy --resume ${c.name}`,
         });
       }
     } catch {}
   }
 
-  // Sort: running -> waiting -> newest lastModifiedTime
+  // Sort: running -> waiting -> newest lastModifiedTime, then strictly cap to limit
   const stateRank = { running: 0, waiting: 1, idle: 2, killed: 3 };
   sessions.sort((a, b) => {
     const rDiff = (stateRank[a.state] ?? 2) - (stateRank[b.state] ?? 2);
     if (rDiff !== 0) return rDiff;
     return Date.parse(b.lastModifiedTime || 0) - Date.parse(a.lastModifiedTime || 0);
   });
+  if (sessions.length > limit) {
+    sessions.length = limit;
+  }
 
   const counts = {
     total: sessions.length,
